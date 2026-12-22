@@ -28,6 +28,7 @@ The pet appears in Claude Code's fullscreen terminal layout and in the desktop a
 | `/pet forget <number>`, `/pet forget all` | Remove one fact, or all facts and chats |
 | `/pet name <name>`, `/pet personality <text>` | Make it yours |
 | `/pet choose <species> [rarity] [eye] [hat] [shiny]` | Pick a different pet |
+| `/pet roll` | Get a random pet with the original odds. Use `/pet original` to bring your first pet back. |
 | `/pet original [npm]` | Go back to your original pet |
 | `/pet speed <2-10>` | The most seconds a page of a long reply stays up (default 5) |
 | `/pet ai on`, `/pet ai off` | Occasional comments on Claude's answers (off by default) |

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { EYES, HATS, IDLE_SEQUENCE, SPECIES, hashBuddy, renderSprite, rollBuddy } from './buddy'
+import { EYES, HATS, IDLE_SEQUENCE, RARITIES, SPECIES, hashBuddy, mulberry32, renderSprite, rollBuddy, rollBuddyWithRng } from './buddy'
 
 const vectors = [
   { id: "anon",
@@ -74,6 +74,41 @@ test('matches all 20 fake accounts with both original hashes', () => {
       expect(rollBuddy(id, useNpm)).toEqual(traits)
     }
   }
+})
+
+test('rolling with a fixed account seed matches the original pet', () => {
+  expect(rollBuddyWithRng(mulberry32(3162460961))).toEqual(rollBuddy('anon'))
+})
+
+test('seeded rolls cover every species and follow the original rarity odds', () => {
+  const rng = mulberry32(42)
+  const rolls = 50_000
+  const speciesSeen = new Set<string>()
+  const rarityCounts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 }
+  const bad: string[] = []
+  let commonWithHat = 0
+  let shiny = 0
+
+  for (let i = 0; i < rolls; i++) {
+    const buddy = rollBuddyWithRng(rng)
+    speciesSeen.add(buddy.species)
+    rarityCounts[buddy.rarity]++
+    if (buddy.rarity === 'common' && buddy.hat !== 'none') commonWithHat++
+    if (buddy.shiny) shiny++
+  }
+  for (const species of SPECIES) {
+    if (!speciesSeen.has(species)) bad.push('Missing species ' + species)
+  }
+  const weights = { common: 60, uncommon: 25, rare: 10, epic: 4, legendary: 1 }
+  for (const rarity of RARITIES) {
+    const percent = rarityCounts[rarity] * 100 / rolls
+    if (Math.abs(percent - weights[rarity]) > 0.75) bad.push(rarity + ' share was ' + percent + '%')
+  }
+  if (commonWithHat) bad.push(commonWithHat + ' common pets had hats')
+  const shinyPercent = shiny * 100 / rolls
+  if (Math.abs(shinyPercent - 1) > 0.2) bad.push('Shiny share was ' + shinyPercent + '%')
+
+  expect(bad).toEqual([])
 })
 
 test('every species, mood, eye and hat fits twelve columns and keeps its height', () => {

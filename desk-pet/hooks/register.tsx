@@ -6,7 +6,7 @@ import { bubbleTime, cleanLine, nextModelAt, pickLine, shouldAskModel, stripEsca
 import { cleanMemoryText, daysKnown, memoryFrom, updateMemory } from './memory'
 import {
   DEFAULT_PERSONALITIES, EYES, FRAME_WIDTH, HATS, IDLE_SEQUENCE, RARITIES, RARITY_STARS,
-  SPECIES, STAT_NAMES, fnv1a, mulberry32, renderFace, renderSprite, rollBuddy, rollStats,
+  SPECIES, STAT_NAMES, fnv1a, mulberry32, renderFace, renderSprite, rollBuddy, rollBuddyWithRng, rollStats,
 } from './buddy'
 import type { Buddy, Species } from './buddy'
 
@@ -26,7 +26,7 @@ const pet = atom({ plugin: 'desk-pet', key: 'pet' } as const, initialPet)
 const usage = [
   '/pet | /pet status | /pet pet | /pet trick | /pet log | /pet help',
   '/pet name <name> | /pet personality <text> | /pet mute | /pet unmute | /pet ai on|off',
-  '/pet choose <species> [rarity] [eye] [hat] [shiny] | /pet original [npm]',
+  '/pet choose <species> [rarity] [eye] [hat] [shiny] | /pet roll | /pet original [npm]',
   '/pet <message> or /pet say <message>',
   '/pet memory | /pet forget <number> | /pet forget all | /pet speed <2-10>',
   'Memory is stored on this computer as plain text. Each message makes one Haiku call using your Claude account.',
@@ -130,6 +130,17 @@ async function personalityFor($: EngineInterface, buddy: Buddy) {
   return typeof personality === 'string' && personality ? personality : DEFAULT_PERSONALITIES[buddy.species]
 }
 
+async function petCard($: EngineInterface, buddy: Buddy): Promise<string> {
+  const name = await buddyName($, buddy)
+  return [
+    ...renderSprite(buddy),
+    name + ' | ' + buddy.species + ' | ' + buddy.rarity + ' ' + RARITY_STARS[buddy.rarity]
+      + ' | Shiny: ' + (buddy.shiny ? 'yes' : 'no'),
+    STAT_NAMES.map(stat => stat + ' ' + buddy.stats[stat]).join(' | '),
+    await personalityFor($, buddy),
+  ].join('\n')
+}
+
 function systemFor(buddy: Buddy, name: string, personality: string) {
   return [
     'You are a small desk pet. Stay in character and reply in one or two short sentences under 30 words. Now and then open with one tiny action in asterisks, such as *yawns*.',
@@ -153,6 +164,13 @@ async function meet($: EngineInterface, buddy: Buddy, met: Set<Species>) {
   } catch {
     logFailure($)
   }
+}
+
+async function replaceBuddy($: EngineInterface, buddy: Buddy, met: Set<Species>) {
+  await $.store.set('buddy', buddy)
+  await $.store.delete('personality')
+  await meet($, buddy, met)
+  $.ui.invalidate('ui.render')
 }
 
 async function petBuddy($: EngineInterface, buddy: Buddy, isClick = false) {
@@ -444,6 +462,15 @@ export const register: Register = on => {
       $.ui.invalidate('ui.render')
       return output('Restored ' + await buddyName($, restored) + ' (' + restored.species + ', ' + restored.rarity + ').')
     }
+    if (input === 'roll') {
+      const previous = await $.store.get('buddy') as Buddy | undefined
+      const rolled = rollBuddyWithRng(Math.random)
+      await replaceBuddy($, rolled, met)
+      const card = await petCard($, rolled)
+      if (!previous) return output(card)
+      const look = [previous.species, previous.rarity, previous.eye, previous.hat].join(' ')
+      return output(card + '\nPrevious pet: /pet choose ' + look + (previous.shiny ? ' shiny' : ''))
+    }
     if (action === 'choose') {
       const species = SPECIES.find(value => value === args[0])
       if (!species) return output(choiceHelp)
@@ -463,30 +490,23 @@ export const register: Register = on => {
       const chosenHat = HATS.find(value => args.includes(value))
       if (rarity === 'common' && chosenHat && chosenHat !== 'none') return output(choiceHelp)
       const hat = rarity === 'common' ? 'none' : chosenHat ?? same?.hat ?? 'none'
-      const shiny = args.includes('shiny') || same?.shiny === true
+      // A complete look can restore a non-shiny pet of the same species.
+      const fullLook = selected.has('rarity') && selected.has('eye') && selected.has('hat')
+      const shiny = args.includes('shiny') || (!fullLook && same?.shiny === true)
       const stats = same?.rarity === rarity ? same.stats
         : rollStats(mulberry32(fnv1a([species, rarity, eye, hat, shiny].join('|'))), rarity)
       const chosen: Buddy = { species, rarity, eye, hat, shiny, stats }
-      await $.store.set('buddy', chosen)
-      await $.store.delete('personality')
-      await meet($, chosen, met)
-      $.ui.invalidate('ui.render')
+      await replaceBuddy($, chosen, met)
       return output('Chose ' + await buddyName($, chosen) + ' (' + species + ', ' + rarity + ').')
     }
 
     const buddy = await restoreBuddy($, false, true)
     if (buddy) await meet($, buddy, met)
-    const name = await buddyName($, buddy)
     if (!input) {
       if (!buddy) return output(configError)
-      return output([
-        ...renderSprite(buddy),
-        name + ' | ' + buddy.species + ' | ' + buddy.rarity + ' ' + RARITY_STARS[buddy.rarity]
-          + ' | Shiny: ' + (buddy.shiny ? 'yes' : 'no'),
-        STAT_NAMES.map(stat => stat + ' ' + buddy.stats[stat]).join(' | '),
-        await personalityFor($, buddy),
-      ].join('\n'))
+      return output(await petCard($, buddy))
     }
+    const name = await buddyName($, buddy)
     if (input === 'status') {
       const muted = await $.store.get('mute') === true
       const ai = await $.store.get('ai') === true

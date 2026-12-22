@@ -1,7 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { DEFAULT_PERSONALITIES, IDLE_SEQUENCE, renderFace, renderSprite, rollBuddy } from './buddy'
+import { DEFAULT_PERSONALITIES, IDLE_SEQUENCE, SPECIES, renderFace, renderSprite, rollBuddy } from './buddy'
+import type { Buddy } from './buddy'
 import { AI_COOLDOWN, cleanLine, shouldAskModel, wrapLines } from './pet'
 
 const buddy = rollBuddy('00000000-0000-4000-8000-000000000000')
@@ -462,6 +463,70 @@ test('choose validates each trait, keeps compatible stats and resets personality
   expect(store.get('buddy')).toMatchObject({ rarity: 'common', hat: 'none', eye: '·', shiny: false })
   await $.command.run({ ...command, args })
   expect(store.get('buddy')).toEqual(first)
+})
+
+for (const { previous, choice } of [
+  { previous: { ...buddy, species: 'dragon', rarity: 'rare', eye: '@', hat: 'tophat', shiny: true }, choice: 'choose dragon rare @ tophat shiny' },
+  { previous: buddy, choice: 'choose goose common ° none' },
+] as const) {
+  test('roll shows a new pet and a command to restore ' + previous.species, async ($, on) => {
+    const store = trackStore(on, {
+      buddy: { ...previous, stats: { ...previous.stats, DEBUGGING: 0 } },
+      personality: 'Custom personality.',
+    })
+    mock.clock(on)
+    const roll = await $.command.run({ ...command, args: 'roll' })
+    const rolled = store.get('buddy') as Buddy
+    const card = await $.command.run(command)
+    const prefix = 'Previous pet: /pet '
+    const previousLine = roll.text?.split('\n').at(-1) ?? ''
+    expect({ replaced: rolled.stats.DEBUGGING > 0, personality: store.get('personality'), card: card.text, text: roll.text }).toEqual({
+      replaced: true,
+      personality: undefined,
+      card: expect.stringContaining(' | ' + rolled.species + ' | '),
+      text: card.text + '\n' + prefix + choice,
+    })
+    if (!previous.shiny) await $.command.run({ ...command, args: 'choose goose common ° none shiny' })
+    await $.command.run({ ...command, args: previousLine.slice(prefix.length) })
+    const { stats: _stats, ...look } = previous
+    expect(store.get('buddy')).toMatchObject(look)
+  })
+}
+
+test('roll over is a message and leaves the stored pet in place', async ($, on) => {
+  const store = trackStore(on, saved)
+  mock.clock(on)
+  on('session.redact', (_, e) => ({ value: e.text }))
+  let prompt = ''
+  on('model.complete', (_, e) => {
+    prompt = e.prompt
+    return { value: { isAnswered: true, text: '{"reply":"Honk."}', usage } }
+  })
+  const reply = await $.command.run({ ...command, args: 'roll over' })
+  expect({ buddy: store.get('buddy'), message: prompt.split('\n').at(-1), reply: reply.text }).toEqual({
+    buddy,
+    message: '<message>roll over</message>',
+    reply: 'Goose: Honk.',
+  })
+})
+
+test('roll works with no stored pet and an unreadable config', async ($, on) => {
+  const store = trackStore(on)
+  mock.clock(on)
+  mock.env(on, { HOME: '/mock-home' })
+  let configReads = 0
+  on('fs.read', () => {
+    configReads++
+    return { deny: 'ENOENT' }
+  })
+  const roll = await $.command.run({ ...command, args: 'roll' })
+  const rolled = store.get('buddy') as Buddy | undefined
+  const card = await $.command.run(command)
+  expect({ stored: rolled !== undefined && SPECIES.includes(rolled.species), text: roll.text, configReads }).toEqual({
+    stored: true,
+    text: card.text,
+    configReads: 0,
+  })
 })
 
 test('a whole name in the main prompt leaves the prompt unchanged and only a pet the person named answers', async ($, on) => {

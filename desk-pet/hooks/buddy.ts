@@ -452,7 +452,10 @@ export function hashBuddy(id: string, npm = false): number {
 }
 
 export function rollBuddy(id: string, npm = false): Buddy {
-  const rng = mulberry32(hashBuddy(id, npm))
+  return rollBuddyWithRng(mulberry32(hashBuddy(id, npm)))
+}
+
+export function rollBuddyWithRng(rng: RngFunction): Buddy {
   const rarity = rollRarity(rng)
   return {
     rarity,
