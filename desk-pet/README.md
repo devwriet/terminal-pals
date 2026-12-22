@@ -1,0 +1,45 @@
+# Desk Pet
+
+Brings your original April 2026 Claude Code buddy back beside the prompt, and lets you talk to it.
+
+This is an unofficial fan project. It is not made or endorsed by Anthropic. The original pet designs belong to Anthropic; see `NOTICE` for credits.
+
+## Your pet
+
+Your pet is worked out from your Claude account id on your own computer, with the same rules the original used, so you should get the same species, rarity, eyes, hat and stats. The id is never stored, shown or sent by this mod. The original name and personality cannot be worked out again. They come back only if your Claude config still has them.
+
+If the pet looks wrong, you may have installed Claude Code through npm back then. Try `/pet original npm`.
+
+The pet appears in Claude Code's fullscreen terminal layout and in the desktop app's Code tab. In other terminal layouts it is a single line above the prompt.
+
+## Clicking
+
+- Left-click: pet it.
+- Right-click with an empty prompt: start typing a message to it.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/pet` | Show your pet |
+| `/pet say <message>` | Talk to it |
+| `/pet pet`, `/pet trick` | Pet it, or see its special move |
+| `/pet memory` | See what it remembers |
+| `/pet forget <number>`, `/pet forget all` | Remove one fact, or all facts and chats |
+| `/pet name <name>`, `/pet personality <text>` | Make it yours |
+| `/pet choose <species> [rarity] [eye] [hat] [shiny]` | Pick a different pet |
+| `/pet original [npm]` | Go back to your original pet |
+| `/pet speed <2-10>` | The most seconds a page of a long reply stays up (default 5) |
+| `/pet ai on`, `/pet ai off` | Occasional comments on Claude's answers (off by default) |
+| `/pet mute`, `/pet unmute` | Hide or show it |
+| `/pet help` | List every command |
+
+## Privacy and usage
+
+Memory is stored on this computer as plain text, separately for each species. Do not tell your pet passwords or other secrets.
+
+Each message to your pet makes one small Haiku call on your own Claude account. It sends the pet's name, personality and stats, your message as you typed it, its facts and last 6 exchanges, days known, times petted, and the last 600 characters of Claude's answer. Optional AI comments send the pet's details, its facts and the answer excerpt. Secrets that Claude Code recognizes are masked in the excerpt.
+
+## License
+
+The code is MIT licensed; see `LICENSE`. That license does not cover the original pet designs, which belong to Anthropic.

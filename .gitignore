@@ -1,0 +1,7 @@
+/*
+!/.gitignore
+!/.gitattributes
+!/desk-pet/
+!/sprites/
+/sprites/rejected/
+/desk-pet/.claude-plugin/types/
