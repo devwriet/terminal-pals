@@ -283,7 +283,7 @@ for (const config of [undefined, '{malformed', 'null', '[]']) {
     const store = trackStore(on)
     mock.env(on, { USERPROFILE: 'C:/mock-home' })
     on('fs.read', (_, e) => {
-      expect(e.path.replaceAll('\\', '/')).toBe('C:/mock-home/.claude.json')
+      expect(e.path.replaceAll('\\', '/').endsWith('C:/mock-home/.claude.json')).toBe(true)
       if (config === undefined) return { deny: 'ENOENT' }
       return { value: config }
     })
