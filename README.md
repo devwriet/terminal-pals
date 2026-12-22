@@ -13,6 +13,12 @@ Brings your original April 2026 Claude Code buddy back beside the prompt, and le
 
 This is an unofficial fan project. It is not made or endorsed by Anthropic. The original pet designs belong to Anthropic.
 
+## It stays after the event
+
+The official `/buddy` event ends on January 3, 2027 (UTC), and official buddies leave the prompt after that. This pet is a separate plugin, so it stays for as long as you keep it installed.
+
+Until then, you can have both. They sit side by side, and the commands do not clash: `/buddy` is the official one, and `/pet` is this one.
+
 ## Install
 
 Inside Claude Code (2.1.275 or later):
@@ -54,9 +60,10 @@ The pet appears in Claude Code's fullscreen terminal layout and in the desktop a
 | `/pet mute`, `/pet unmute` | Hide or show it |
 | `/pet help` | List every command |
 
-## Known issue
+## Known issues
 
-A card above the prompt, such as a progress box, can cover part of the speech bubble when your status line is short.
+- A card above the prompt, such as a progress box, can cover part of the speech bubble when your status line is short.
+- If the official buddy talks at the same time, its bubble can cover the top of this pet's bubble.
 
 ## Privacy and usage
 
