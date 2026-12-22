@@ -1,0 +1,12 @@
+{
+  "name": "terminal-pals",
+  "description": "Your original Claude Code buddy, back beside the prompt. Unofficial fan project.",
+  "owner": { "name": "devwriet" },
+  "plugins": [
+    {
+      "name": "terminal-pals",
+      "source": "./terminal-pals",
+      "description": "Bring your original Buddy back to the prompt and talk to it."
+    }
+  ]
+}

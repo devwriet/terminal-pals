@@ -40,7 +40,7 @@ function trackStore(on: On, initial: Record<string, unknown> = {}, beforeSet?: (
 }
 
 const beside = {
-  plugin: 'desk-pet',
+  plugin: 'terminal-pals',
   component: 'BesidePrompt',
   props: {
     maxColumns: 12,
@@ -182,7 +182,7 @@ test('BesidePrompt draws the pet and mute hides it', async ($, on) => {
 test('the fallback draws outside fullscreen and a narrow cell is skipped', async ($, on) => {
   mock.store(on, saved)
   const above = {
-    plugin: 'desk-pet',
+    plugin: 'terminal-pals',
     surface: 'terminal',
     component: 'AbovePrompt',
     props: {
@@ -987,8 +987,8 @@ test('a long reply spans the pet on the right, and only when one is there', asyn
   await $.command.run({ ...command, args: 'say hello' })
   const seen = []
   for (const [plugins, maxColumns, floatColumns] of [
-    [['desk-pet'], 60, 40], [['desk-pet', 'other'], 60, 40], [['other', 'desk-pet'], 60, 40],
-    [['desk-pet', 'other'], 60, 34], [['desk-pet', 'other'], 36, 40],
+    [['terminal-pals'], 60, 40], [['terminal-pals', 'other'], 60, 40], [['other', 'terminal-pals'], 60, 40],
+    [['terminal-pals', 'other'], 60, 34], [['terminal-pals', 'other'], 36, 40],
   ] as const) {
     const list = await $.ui.mount({ ...beside, surface: 'terminal', component: 'BesidePromptList', props: { plugins } })
     const ui = await $.ui.mount({ ...beside, surface: 'terminal', props: { ...beside.props, maxColumns, floatColumns } })

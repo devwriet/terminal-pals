@@ -22,6 +22,6 @@ export type PetState = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'desk-pet': { pet: PetState }
+    'terminal-pals': { pet: PetState }
   }
 }

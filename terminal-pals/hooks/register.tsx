@@ -22,7 +22,7 @@ const initialPet: PetState = {
   step: 0,
 }
 
-const pet = atom({ plugin: 'desk-pet', key: 'pet' } as const, initialPet)
+const pet = atom({ plugin: 'terminal-pals', key: 'pet' } as const, initialPet)
 const usage = [
   '/pet | /pet status | /pet pet | /pet trick | /pet log | /pet help',
   '/pet name <name> | /pet personality <text> | /pet mute | /pet unmute | /pet ai on|off',
@@ -153,7 +153,7 @@ function systemFor(buddy: Buddy, name: string, personality: string) {
 }
 
 function logFailure($: EngineInterface) {
-  $.ui.log('desk-pet: a pet action failed.', { to: 'debug' })
+  $.ui.log('terminal-pals: a pet action failed.', { to: 'debug' })
 }
 
 async function meet($: EngineInterface, buddy: Buddy, met: Set<Species>) {
@@ -714,12 +714,12 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePromptList' }, ($, e, next) => {
-    hasCardAbove = e.props.rows.some(row => row.plugin !== 'desk-pet')
+    hasCardAbove = e.props.rows.some(row => row.plugin !== 'terminal-pals')
     return next(e)
   })
 
   on('ui.render', { component: 'BesidePromptList' }, ($, e, next) => {
-    const at = e.props.plugins.indexOf('desk-pet')
+    const at = e.props.plugins.indexOf('terminal-pals')
     hasRightNeighbor = at >= 0 && at < e.props.plugins.length - 1
     return next(e)
   })

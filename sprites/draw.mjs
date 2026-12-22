@@ -57,10 +57,10 @@ for (const [s, moods] of Object.entries(P)) {
 }
 fs.writeFileSync('all.json', JSON.stringify(out))
 const q = r => "'" + r.replaceAll('\\', '\\\\') + "'"
-fs.writeFileSync('../desk-pet/hooks/reactions.ts', `import type { Mood } from '../types'
+fs.writeFileSync('../terminal-pals/hooks/reactions.ts', `import type { Mood } from '../types'
 import type { Species } from './buddy'
 
 // Row 0 stays blank for hats, and {E} is the pet's own eye.
-export const REACTIONS: Record<Species, Record<Exclude<Mood, 'idle'>, string[][]>> = {
+export const REACTIONS: Record<Species, Record<Exclude<Mood, 'idle' | 'special'>, string[][]>> = {
 ` + Object.entries(out).map(([s, ms]) => `  ${s}: {\n` + Object.entries(ms).map(([m, fs]) =>
   `    ${m}: [\n` + fs.map(f => '      [' + f.map(q).join(', ') + '],\n').join('') + '    ],\n').join('') + '  },\n').join('') + '}\n')

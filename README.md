@@ -1,8 +1,27 @@
-# Desk Pet
+<img src="terminal-pals/.claude-plugin/icon.png" width="128" alt="terminal-pals icon: a mint pet face made from a terminal prompt">
+
+# terminal-pals
 
 Brings your original April 2026 Claude Code buddy back beside the prompt, and lets you talk to it.
 
-This is an unofficial fan project. It is not made or endorsed by Anthropic. The original pet designs belong to Anthropic; see `NOTICE` for credits.
+```text
+    __           /\_/\       /^\  /^\      n______n       .----.
+  <(· )___      ( ·   ·)    <  ·  ·  >    ( ·    · )     / ·  · \
+   (  ._>       (  ω  )     (   ~~   )    (   oo   )     |      |
+    `--´        (")_(")      `-vvvv-´      `------´      ~`~``~`~
+```
+
+This is an unofficial fan project. It is not made or endorsed by Anthropic. The original pet designs belong to Anthropic.
+
+## Install
+
+Inside Claude Code (2.1.275 or later):
+
+```text
+/plugin install terminal-pals --marketplace devwriet/terminal-pals
+```
+
+Then run `/pet` to meet your pet. This plugin is code that runs with your permissions, so read it first if you like: it is all in `terminal-pals/hooks`.
 
 ## Your pet
 
@@ -35,6 +54,10 @@ The pet appears in Claude Code's fullscreen terminal layout and in the desktop a
 | `/pet mute`, `/pet unmute` | Hide or show it |
 | `/pet help` | List every command |
 
+## Known issue
+
+A card above the prompt, such as a progress box, can cover part of the speech bubble when your status line is short.
+
 ## Privacy and usage
 
 Memory is stored on this computer as plain text, separately for each species. Do not tell your pet passwords or other secrets.
@@ -43,4 +66,4 @@ Each message to your pet makes one small Haiku call on your own Claude account. 
 
 ## License
 
-The code is MIT licensed; see `LICENSE`. That license does not cover the original pet designs, which belong to Anthropic.
+The code is MIT licensed; see [LICENSE](LICENSE). That license does not cover the original pet designs, which belong to Anthropic. Credits for the code and data this builds on are in [NOTICE](terminal-pals/NOTICE).

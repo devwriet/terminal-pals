@@ -1,7 +1,10 @@
 /*
 !/.gitignore
 !/.gitattributes
-!/desk-pet/
+!/.claude-plugin/
+!/README.md
+!/LICENSE
+!/terminal-pals/
 !/sprites/
 /sprites/rejected/
-/desk-pet/.claude-plugin/types/
+/terminal-pals/.claude-plugin/types/
