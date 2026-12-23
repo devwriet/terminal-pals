@@ -18,6 +18,7 @@ export type PetState = {
   step: number
   answer?: string
   specialAt?: number | null
+  burst?: { id: number; pets: number; until: number }
 }
 
 declare module 'claude-code' {

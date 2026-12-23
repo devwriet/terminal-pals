@@ -29,6 +29,18 @@ Inside Claude Code (2.1.275 or later):
 
 Then run `/pet` to meet your pet. This plugin is code that runs with your permissions, so read it first if you like: it is all in `terminal-pals/hooks`.
 
+## Language
+
+English is the default. Choose English or 한국어 when you install the plugin, or change it later: type `/config` and pick a value for “Language / 언어”. You can also set it in one line:
+
+```
+/config terminal-pals.language=한국어
+```
+
+When you talk to your pet, it replies in the language you type. If it can’t tell, it uses your setting.
+
+한국어로 쓰고 싶다면 설치할 때 한국어를 고르거나, 나중에 `/config`에서 “Language / 언어”를 한국어로 바꾸면 돼요.
+
 ## Your pet
 
 Your pet is worked out from your Claude account id on your own computer, with the same rules the original used, so you should get the same species, rarity, eyes, hat and stats. The id is never stored, shown or sent by this mod. The original name and personality cannot be worked out again. They come back only if your Claude config still has them.

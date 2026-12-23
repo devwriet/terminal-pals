@@ -1,8 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { DEFAULT_PERSONALITIES, IDLE_SEQUENCE, SPECIES, renderFace, renderSprite, rollBuddy } from './buddy'
+import { DEFAULT_PERSONALITIES, EYES, HATS, IDLE_SEQUENCE, RARITIES, SPECIES, renderFace, renderSprite, rollBuddy } from './buddy'
 import type { Buddy } from './buddy'
+import { KO_BIG_DIFF, KO_LINES, KO_PERSONALITIES } from './ko-lines'
 import { AI_COOLDOWN, cleanLine, shouldAskModel, wrapLines } from './pet'
 
 const buddy = rollBuddy('00000000-0000-4000-8000-000000000000')
@@ -83,6 +84,9 @@ test('a model line is cleaned and bounded', () => {
   expect(cleanLine('\x1b[31mRed\x1b[0m\x00 \x1b]8;;https://example.com\x07wick\x1b]8;;\x07'))
     .toBe('Red wick')
   expect(cleanLine('\x1b[0m \n\x00')).toBe('')
+  expect(cleanLine('*tilts head* Go on. *honk* **Good** one.')).toBe('Go on. honk Good one.')
+  expect(cleanLine('*고개를 갸웃한다* 뭐야?')).toBe('뭐야?')
+  expect(cleanLine('2 * 3 * 4 is 24')).toBe('2 * 3 * 4 is 24')
   expect(cleanLine('x'.repeat(101))).toBe('x'.repeat(100))
 })
 
@@ -1019,4 +1023,181 @@ test('a card above the prompt limits the bubble to three rows a page', async ($,
     await list.unmount()
   }
   expect(seen).toEqual([9, 3])
+})
+
+test('Korean reactions draw from the pet’s petted and big-edit tables', { options: { language: '한국어' } }, async ($, on) => {
+  const store = trackStore(on, saved)
+  const clock = mock.clock(on)
+  on('tool.call', () => ({ result: {} }))
+  const species = ['goose', 'cat'] as const
+  for (const kind of species) {
+    store.set('buddy', { ...buddy, species: kind })
+    // Only one pet in three gets a line, so these three add one.
+    for (let pets = 0; pets < 3; pets++) await $.command.run({ ...command, args: 'pet' })
+    await $.tool.call({ tool: 'Write', file_path: '/mock/file', content: 'line\n'.repeat(81) })
+    await clock.settle()
+    await clock.advance(30_000)
+  }
+  const log = (await $.command.run({ ...command, args: 'log' })).text ?? ''
+  const lines = log.split('\n')
+  expect(lines.length).toBe(4)
+  for (const [index, kind] of species.entries()) {
+    expect(KO_LINES[kind][0]!.map(line => '[기본] ' + line)).toContain(lines[index * 2])
+    expect(KO_BIG_DIFF[kind].map(line => '[기본] ' + line)).toContain(lines[index * 2 + 1])
+  }
+})
+
+test('English is the default for the pet card and reactions', async ($, on) => {
+  mock.store(on, saved)
+  mock.clock(on)
+  const card = (await $.command.run(command)).text
+  expect(card).toMatch(/Goose \| goose \| common ★ \| Shiny: no/)
+  expect(card?.endsWith(DEFAULT_PERSONALITIES.goose)).toBe(true)
+  await $.command.run({ ...command, args: 'pet' })
+  const log = (await $.command.run({ ...command, args: 'log' })).text
+  expect(['[canned] Fine. One feather ruffle.', '[canned] The beak has called a truce.']).toContain(log)
+})
+
+test('a Korean card uses the local name and labels, and a saved personality wins', { options: { language: '한국어' } }, async ($, on) => {
+  const store = trackStore(on, saved)
+  mock.clock(on)
+  const card = [
+    ...renderSprite(buddy),
+    '거위 | 거위 | 일반 ★ | 반짝임: 없음',
+    '디버깅 ' + buddy.stats.DEBUGGING + ' | 인내심 ' + buddy.stats.PATIENCE + ' | 혼돈 ' + buddy.stats.CHAOS
+      + ' | 지혜 ' + buddy.stats.WISDOM + ' | 까칠함 ' + buddy.stats.SNARK,
+  ].join('\n')
+  expect((await $.command.run(command)).text).toBe(card + '\n' + KO_PERSONALITIES.goose)
+  store.set('personality', 'Custom personality.')
+  expect((await $.command.run(command)).text).toBe(card + '\nCustom personality.')
+})
+
+test('Korean roll output restores the pet with English choice tokens', { options: { language: '한국어' } }, async ($, on) => {
+  const look = { species: 'dragon', rarity: 'rare', eye: '@', hat: 'tophat', shiny: true } as const
+  const store = trackStore(on, { buddy: { ...buddy, ...look } })
+  mock.clock(on)
+  const roll = await $.command.run({ ...command, args: 'roll' })
+  const restore = roll.text?.split('\n').at(-1) ?? ''
+  expect(restore).toBe('이전 펫: /pet choose dragon rare @ tophat shiny')
+  const chosen = await $.command.run({ ...command, args: restore.slice(restore.indexOf('/pet ') + '/pet '.length) })
+  expect(chosen.text).toBe('새 펫을 골랐어요: 용 (용, 희귀)')
+  expect(store.get('buddy')).toMatchObject(look)
+  const help = (await $.command.run({ ...command, args: 'choose 용' })).text ?? ''
+  for (const tokens of [SPECIES, RARITIES, EYES, HATS]) expect(help).toContain(tokens.join(', '))
+})
+
+for (const { language, fallback, tokens, aiRule } of [
+  { language: 'English', fallback: 'English', tokens: 60, aiRule: /under 15 words\. Write it in English/ },
+  { language: '한국어', fallback: 'Korean', tokens: 150, aiRule: /in Korean, about 30 characters\..*banmal.*Never use polite haeyo-che/ },
+]) {
+  test('optional AI comments use the ' + fallback + ' instruction and cap', { options: { language } }, async ($, on) => {
+    mock.store(on, { ...saved, ai: true })
+    const clock = mock.clock(on)
+    on('session.redact', (_, e) => ({ value: e.text }))
+    on('turn.complete', (_, e) => ({ text: e.answer }))
+    const requests: { system: string | undefined; prompt: string; maxTokens: number | undefined }[] = []
+    on('model.complete', (_, e) => {
+      requests.push({ system: e.system, prompt: e.prompt, maxTokens: e.maxTokens })
+      return { value: { isAnswered: true, text: 'A quiet glow.', usage } }
+    })
+    await $.turn.complete(turn)
+    await clock.settle()
+    expect(requests).toEqual([{
+      system: expect.stringMatching(aiRule),
+      prompt: '<facts>\n\n</facts>\n<answer>\nFinished.\n</answer>',
+      maxTokens: tokens,
+    }])
+  })
+
+  test('talk follows the current message with the ' + fallback + ' fallback', { options: { language } }, async ($, on) => {
+    mock.store(on, saved)
+    mock.clock(on)
+    on('session.redact', (_, e) => ({ value: e.text }))
+    const requests: { system: string; prompt: string }[] = []
+    on('model.complete', (_, e) => {
+      requests.push({ system: e.system ?? '', prompt: e.prompt })
+      return { value: { isAnswered: true, text: '{"reply":"Honk.","remember":""}', usage } }
+    })
+    for (const args of ['say 안녕', 'hello', 'say ❤']) await $.command.run({ ...command, args })
+    expect(requests.map(request => request.prompt.split('\n').at(-1)))
+      .toEqual(['<message>안녕</message>', '<message>hello</message>', '<message>❤</message>'])
+    // Each reply is shown the pet's own lines in the language it was asked in. Only a wordless message uses the setting.
+    expect(requests.map(({ system }) => [system.includes(KO_LINES.goose[0]![0]!), system.includes('Fine. One feather ruffle.')]))
+      .toEqual([[true, false], [false, true], [language === '한국어', language === 'English']])
+    for (const { system } of requests) {
+      const rules = system.split('<pet>')[0]
+      expect(rules).toContain('Language setting: ' + fallback + '.')
+      expect(rules).toMatch(/about 40 characters when replying in Korean[\s\S]*banmal/)
+    }
+  })
+}
+
+test('a 25-syllable Korean reply uses the wide bubble', { options: { language: '한국어' } }, async ($, on) => {
+  mock.store(on, saved)
+  mock.clock(on)
+  on('session.redact', (_, e) => ({ value: e.text }))
+  const reply = '가나다라마'.repeat(5)
+  on('model.complete', () => ({ value: { isAnswered: true, text: JSON.stringify({ reply, remember: '' }), usage } }))
+  const ui = await $.ui.mount({ ...beside, surface: 'terminal', props: { ...beside.props, maxColumns: 60, floatColumns: 60 } })
+  expect((await $.command.run({ ...command, args: 'say 안녕' })).text).toBe('거위: ' + reply)
+  const float = (await ui.findAll({ type: 'Box' })).find(box => box.props.position === 'absolute')
+  expect(float?.props.width).toBe(44)
+  await ui.unmount()
+})
+
+test('every left click launches particles above the pet, which then clear', async ($, on) => {
+  mock.store(on, saved)
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'pet' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('prompt.read', () => ({ value: { text: 'draft', cursor: 5 } }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...beside, surface: 'terminal', props: { ...beside.props, maxColumns: 40, floatColumns: 40 } })
+  const click = (button: 'left' | 'right') => ui.pointer({ type: 'down', in: 'sprite', x: 5, y: 1, button })
+  const isMounted = async () => (await ui.find({ type: 'Client', key: 'burst' })) !== undefined
+  const count = async () => (await ui.findAll({ type: 'Text', in: 'burst' })).length
+  // The highest row any particle has reached, 0 being the top.
+  const highest = async () => Math.min(...(await ui.findAll({ type: 'Box', in: 'burst' }))
+    .flatMap(box => typeof box.props.top === 'number' ? [box.props.top] : []))
+  await click('right')
+  const afterRight = await isMounted()
+  await click('left')
+  await ui.resize({ columns: 36, rows: 10, in: 'burst' })
+  await ui.advance(160)
+  const first = await count()
+  const low = await highest()
+  await ui.advance(240)
+  const high = await highest()
+  // This click lands while the pet is still being petted.
+  await click('left')
+  await ui.advance(80)
+  const second = await count()
+  await ui.advance(2_000)
+  const landed = await count()
+  await clock.advance(2_500)
+  const isLeft = await isMounted()
+  await click('left')
+  const again = await isMounted()
+  expect({ afterRight, flew: first > 0 && high < low, piledUp: second > first, landed, isLeft, again })
+    .toEqual({ afterRight: false, flew: true, piledUp: true, landed: 0, isLeft: false, again: true })
+  await ui.unmount()
+})
+
+test('quick clicks do not use up the pet’s turn to speak', async ($, on) => {
+  mock.store(on, saved)
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'pet' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...beside, surface: 'terminal', props: { ...beside.props, maxColumns: 40, floatColumns: 40 } })
+  const click = () => ui.pointer({ type: 'down', in: 'sprite', x: 5, y: 1, button: 'left' })
+  const speaks = async () => (await ui.findAll({ type: 'Text' })).some(text => text.props.italic)
+  const spoken: boolean[] = []
+  for (const clicks of [4, 1, 1, 1]) {
+    for (let i = 0; i < clicks; i++) await click()
+    spoken.push(await speaks())
+    await clock.advance(20_000)
+  }
+  expect(spoken).toEqual([true, false, false, true])
+  await ui.unmount()
 })

@@ -1,5 +1,7 @@
 import type { PetLine } from '../types'
 import type { Species } from './buddy'
+import { KO_BIG_DIFF, KO_LINES } from './ko-lines'
+import type { Language } from './text'
 
 export const AI_COOLDOWN = 5 * 60 * 1000
 
@@ -128,10 +130,18 @@ export function pickLine(
   kind: typeof LINE_KINDS[number] | 'big diff',
   previous: string | undefined,
   roll: number,
+  language: Language = 'en',
 ) {
-  const lines = kind === 'big diff' ? BIG_DIFF : LINES[species][LINE_KINDS.indexOf(kind)]!
+  const lines = kind === 'big diff'
+    ? (language === 'ko' ? KO_BIG_DIFF[species] : BIG_DIFF)
+    : (language === 'ko' ? KO_LINES : LINES)[species][LINE_KINDS.indexOf(kind)]!
   const choices = lines.filter(line => line !== previous)
   return choices[Math.floor(roll * choices.length)] ?? lines[0]!
+}
+
+// The pet's own fixed lines, shown to the model so live replies sound like the same pet.
+export function voiceSamples(species: Species, language: Language) {
+  return (language === 'ko' ? KO_LINES : LINES)[species].flat()
 }
 
 export function stripEscapes(text: string) {
@@ -141,8 +151,16 @@ export function stripEscapes(text: string) {
     .replace(/(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|\x1b[ -/]*[0-~]/g, '')
 }
 
+// Haiku still slips in a *tilts head* now and then. Drop those, but keep the word in a *honk* or in **bold**.
+function dropActions(text: string) {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^\s*]+)\*/g, '$1')
+    .replace(/\*[^\s*][^*]*[^\s*]\*\s*/g, '')
+}
+
 export function cleanLine(text: string, limit = 100) {
-  for (const row of stripEscapes(text).split(/\r\n|[\n\r\u0085\u2028\u2029]/)) {
+  for (const row of dropActions(stripEscapes(text)).split(/\r\n|[\n\r\u0085\u2028\u2029]/)) {
     const line = row.replace(/\p{Cc}/gu, '').trim()
     if (line) return Array.from(line).slice(0, limit).join('')
   }
@@ -156,7 +174,7 @@ function characters(text: string) {
   return Array.from(new Intl.Segmenter().segment(text), part => part.segment)
 }
 
-function textWidth(text: string) {
+export function textWidth(text: string) {
   return characters(text).reduce((sum, char) => sum + (WIDE.test(char) ? 2 : 1), 0)
 }
 

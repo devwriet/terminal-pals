@@ -188,6 +188,28 @@ const BODIES: Record<Species, string[][]> = {
   ],
 }
 
+// What flies up when a pet is petted, next to the hearts every pet shares.
+export const SPARKS: Record<Species, string[]> = {
+  duck: ['o', '~'],
+  goose: ['!!', '!'],
+  blob: ['O', 'o'],
+  cat: ['=^=', '~'],
+  dragon: ['^', '*'],
+  octopus: ['@', 'o'],
+  owl: ['v', '"'],
+  penguin: ['*', '+'],
+  turtle: ['#', '='],
+  snail: ['@', '~'],
+  ghost: ['~', '?'],
+  axolotl: ['O', 'o'],
+  capybara: ['~', "'"],
+  cactus: ['*', '|'],
+  robot: ['1', '0'],
+  rabbit: ['^^', '"'],
+  mushroom: ['%', ':'],
+  chonk: ['Zz', 'z'],
+}
+
 const HAT_LINES: Record<Hat, string> = {
   none: '',
   crown: '   \\^^^/    ',

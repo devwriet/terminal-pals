@@ -1,8 +1,17 @@
 {
   "name": "terminal-pals",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": { "name": "devwriet" },
   "description": "Bring your original Buddy back to the prompt and talk to it.",
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language / 언어",
+      "description": "Choose your pet’s default language. / 펫이 쓸 기본 언어를 골라요.",
+      "options": ["English", "한국어"],
+      "default": "English"
+    }
+  }
 }
